@@ -37,11 +37,17 @@ class Account(IdMixin, Base):
             "account_type IN ('ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE')",
             name="ck_accounts_type",
         ),
+        CheckConstraint(
+            "settlement_method IS NULL OR "
+            "(settlement_method IN ('CASH', 'BANK_TRANSFER') AND account_type = 'ASSET' AND is_postable)",
+            name="ck_accounts_settlement_method",
+        ),
     )
     organization_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("organizations.id"))
     code: Mapped[str] = mapped_column(String(40))
     name: Mapped[str] = mapped_column(String(180))
     account_type: Mapped[str] = mapped_column(String(20))
+    settlement_method: Mapped[str | None] = mapped_column(String(20))
     parent_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     is_postable: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")

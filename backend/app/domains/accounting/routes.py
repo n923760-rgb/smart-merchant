@@ -45,6 +45,7 @@ def account_dict(account: Account) -> dict:
         "code": account.code,
         "name": account.name,
         "account_type": account.account_type,
+        "settlement_method": account.settlement_method,
         "is_active": account.is_active,
         "parent_id": str(account.parent_id) if account.parent_id else None,
         "is_postable": account.is_postable,
@@ -88,7 +89,11 @@ def create_account(
         account.id,
         ctx.organization.id,
         ctx.user.id,
-        after={"code": account.code, "account_type": account.account_type},
+        after={
+            "code": account.code,
+            "account_type": account.account_type,
+            "settlement_method": account.settlement_method,
+        },
     )
     commit(db)
     return account_dict(account)
