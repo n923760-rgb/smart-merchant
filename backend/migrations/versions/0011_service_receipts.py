@@ -12,6 +12,14 @@ PERMISSIONS = ("billing.receipts.read", "billing.receipts.record")
 
 
 def upgrade():
+    # Existing accounts keep their balances and stay unclassified.
+    op.add_column("accounts", sa.Column("settlement_method", sa.String(20), nullable=True))
+    op.create_check_constraint(
+        "ck_accounts_settlement_method",
+        "accounts",
+        "settlement_method IS NULL OR "
+        "(settlement_method IN ('CASH', 'BANK_TRANSFER') AND account_type = 'ASSET' AND is_postable)",
+    )
     op.create_unique_constraint("uq_charge_id_org", "service_charges", ["id", "organization_id"])
     op.create_table(
         "service_receipts",
@@ -51,6 +59,16 @@ def upgrade():
     )
     op.create_index("ix_receipts_org_charge", "service_receipts", ["organization_id", "charge_id"])
     op.execute("""
+        CREATE FUNCTION reject_account_settlement_method_change() RETURNS trigger
+          LANGUAGE plpgsql AS $$
+        BEGIN
+            RAISE EXCEPTION 'account settlement method is immutable';
+        END; $$;
+        CREATE TRIGGER account_settlement_method_immutable BEFORE UPDATE OF settlement_method
+          ON accounts FOR EACH ROW
+          WHEN (OLD.settlement_method IS DISTINCT FROM NEW.settlement_method)
+          EXECUTE FUNCTION reject_account_settlement_method_change();
+
         CREATE FUNCTION guard_service_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
         DECLARE c service_charges%ROWTYPE; j journal_entries%ROWTYPE;
                 gross numeric(18,2); paid numeric(18,2); org_currency text; org_zone text;
@@ -71,11 +89,10 @@ def upgrade():
               WHERE organization_id = NEW.organization_id AND charge_id = NEW.charge_id;
             IF gross IS NULL OR paid + NEW.amount > gross
             THEN RAISE EXCEPTION 'receipt over-collects original receivable'; END IF;
-            IF NOT EXISTS (
-                SELECT 1 FROM accounts WHERE organization_id = NEW.organization_id
-                  AND id = NEW.settlement_account_id AND account_type = 'ASSET'
-                  AND is_active AND is_postable
-            ) THEN RAISE EXCEPTION 'invalid settlement account'; END IF;
+            PERFORM 1 FROM accounts WHERE organization_id = NEW.organization_id
+              AND id = NEW.settlement_account_id AND settlement_method = NEW.payment_method
+              AND is_active AND is_postable FOR SHARE;
+            IF NOT FOUND THEN RAISE EXCEPTION 'invalid settlement account'; END IF;
             SELECT * INTO j FROM journal_entries
               WHERE id = NEW.journal_id AND organization_id = NEW.organization_id;
             IF j.id IS NULL OR j.status IS DISTINCT FROM 'POSTED'
@@ -139,6 +156,10 @@ def downgrade():
     op.drop_index("ix_receipts_org_charge", table_name="service_receipts")
     op.drop_table("service_receipts")
     op.drop_constraint("uq_charge_id_org", "service_charges", type_="unique")
+    op.execute("DROP TRIGGER account_settlement_method_immutable ON accounts")
+    op.execute("DROP FUNCTION reject_account_settlement_method_change()")
+    op.drop_constraint("ck_accounts_settlement_method", "accounts", type_="check")
+    op.drop_column("accounts", "settlement_method")
     conn = op.get_bind()
     for code in PERMISSIONS:
         conn.execute(sa.text(

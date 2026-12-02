@@ -20,14 +20,18 @@ from app.domains.billing.models import ServiceReceipt
 BASE = "/api/v1/billing/service-receipts"
 
 
+def account_payload(**fields):
+    return {"code": uuid4().hex[:12].upper(), "name": "Settlement test account",
+            "account_type": "ASSET", **fields}
+
+
 def prepare(client, merchant):
     h = merchant["headers"]
     charge_body = prepare_charge(client, h)
     charge = post_charge(client, h, charge_body)
     account = client.post(
         "/api/v1/accounting/accounts", headers=h,
-        json={"code": uuid4().hex[:12].upper(), "name": "Internal settlement bank",
-              "account_type": "ASSET"},
+        json=account_payload(settlement_method="BANK_TRANSFER"),
     )
     assert account.status_code == 201, account.text
     receipt = {
@@ -249,6 +253,83 @@ def _financial_counts(organization_id):
                 ("audits", AuditLog),
             )
         }
+
+
+def test_settlement_requires_an_explicit_matching_cash_or_bank_account(client, merchant):
+    charge, body = prepare(client, merchant)
+    h = merchant["headers"]
+    accounts_url = "/api/v1/accounting/accounts"
+    unclassified = client.post(accounts_url, headers=h, json=account_payload())
+    cash = client.post(accounts_url, headers=h, json=account_payload(settlement_method="CASH"))
+    assert unclassified.status_code == cash.status_code == 201
+    assert unclassified.json()["settlement_method"] is None
+    assert cash.json()["settlement_method"] == "CASH"
+    before = _financial_counts(merchant["org"])
+    for account_id, method in (
+        (unclassified.json()["id"], "BANK_TRANSFER"),
+        (cash.json()["id"], "BANK_TRANSFER"),
+        (body["settlement_account_id"], "CASH"),
+    ):
+        attempt = {**body, "settlement_account_id": account_id, "payment_method": method}
+        assert client.post(BASE, headers=h, json=attempt).status_code == 409
+    assert _financial_counts(merchant["org"]) == before
+    assert balance(client, h, charge)["outstanding_amount"] == "40.24"
+    recorded = post(client, h, {
+        **body, "settlement_account_id": cash.json()["id"], "payment_method": "CASH",
+    })
+    assert recorded["payment_method"] == "CASH"
+    assert balance(client, h, charge)["outstanding_amount"] == "30.24"
+
+
+@pytest.mark.parametrize("invalid", [{"account_type": "REVENUE"}, {"is_postable": False}])
+def test_only_postable_assets_can_be_designated_for_settlement(client, merchant, invalid):
+    response = client.post(
+        "/api/v1/accounting/accounts", headers=merchant["headers"],
+        json=account_payload(settlement_method="CASH", **invalid),
+    )
+    assert response.status_code == 422
+    with SessionLocal() as db:
+        db.add(Account(organization_id=UUID(merchant["org"]),
+                       **account_payload(settlement_method="CASH", **invalid)))
+        with pytest.raises(DBAPIError, match="ck_accounts_settlement_method"):
+            db.flush()
+        db.rollback()
+
+
+@pytest.mark.parametrize("unclassified", [True, False])
+def test_postgres_requires_receipt_method_to_match_account(client, merchant, unclassified):
+    _, body = prepare(client, merchant)
+    saved = post(client, merchant["headers"], body)
+    with SessionLocal() as db:
+        original = db.get(ServiceReceipt, UUID(saved["id"]))
+        debit_account_id = original.settlement_account_id
+        if unclassified:
+            account = Account(organization_id=original.organization_id, **account_payload())
+            db.add(account)
+            db.flush()
+            debit_account_id = account.id
+        db.add(ServiceReceipt(
+            organization_id=original.organization_id, request_id=uuid4(),
+            request_hash=original.request_hash, charge_id=original.charge_id,
+            journal_id=original.journal_id, settlement_account_id=debit_account_id,
+            amount=original.amount, booking_date=original.booking_date,
+            payment_method="CASH", recording_basis="Settlement classification regression",
+            created_by=original.created_by,
+        ))
+        with pytest.raises(DBAPIError, match="invalid settlement account"):
+            db.flush()
+        db.rollback()
+
+
+def test_account_settlement_designation_cannot_be_rewritten(client, merchant):
+    _, body = prepare(client, merchant)
+    with SessionLocal() as db:
+        account = db.get(Account, UUID(body["settlement_account_id"]))
+        account.settlement_method = "CASH"
+        with pytest.raises(DBAPIError, match="account settlement method is immutable"):
+            db.flush()
+        db.rollback()
+        assert account.settlement_method == "BANK_TRANSFER"
 
 
 def test_receipt_audit_failure_rolls_back_journal_and_request(client, merchant, monkeypatch):

@@ -141,7 +141,11 @@ def record_receipt(db: Session, ctx: Context, payload: ServiceReceiptIn) -> Serv
     )
     if account is None:
         raise NotFoundError()
-    if account.account_type != "ASSET" or not account.is_active or not account.is_postable:
+    if (
+        account.settlement_method != payload.payment_method
+        or not account.is_active
+        or not account.is_postable
+    ):
         raise ConflictError()
     if _collected(db, charge) + payload.amount > _original_amount(db, charge):
         raise ConflictError()

@@ -5,6 +5,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+SettlementMethod = Literal["CASH", "BANK_TRANSFER"]
+
 
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -16,7 +18,15 @@ class AccountIn(Input):
     account_type: Literal["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"]
     parent_id: UUID | None = None
     is_postable: bool = True
+    settlement_method: SettlementMethod | None = None
 
+    @model_validator(mode="after")
+    def settlement_requires_postable_asset(self):
+        if self.settlement_method is not None and (
+            self.account_type != "ASSET" or not self.is_postable
+        ):
+            raise ValueError("Settlement requires a postable asset account.")
+        return self
 
 
 class AccountingPeriodIn(Input):

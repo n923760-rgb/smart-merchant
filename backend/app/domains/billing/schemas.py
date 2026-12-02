@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import EmailStr, Field, field_validator, model_validator
 
-from app.domains.accounting.schemas import Input
+from app.domains.accounting.schemas import Input, SettlementMethod
 
 
 class ServiceDraftLineIn(Input):
@@ -78,7 +78,7 @@ class ServiceReceiptIn(Input):
     settlement_account_id: UUID
     amount: Decimal = Field(gt=0, max_digits=18, decimal_places=2)
     booking_date: date
-    payment_method: Literal["CASH", "BANK_TRANSFER"]
+    payment_method: SettlementMethod
     operator_reference: str | None = Field(default=None, min_length=1, max_length=120)
     recording_basis: str = Field(min_length=1, max_length=500)
     confirm: Literal[True]
