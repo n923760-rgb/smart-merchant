@@ -65,6 +65,24 @@ Follow-up to merged account hierarchy #26 at `a316e492eb6348cfdfefe19e155beea64f
 - Incremental merchant home PR #22 remains a distinct reviewed source change. It shows authorized organization/branch/audit data without fabricated sales; real commerce dashboards are deferred.
 - Production, payment-provider, fiscal, pilot and physical-device acceptance remain separate gates; rerun exact-source CI for all further changes.
 
+## Smart Merchant V7.0 execution — 2026-12-03
+
+The [V7 product specification](../docs/product/SMART_MERCHANT_MASTER_V7.md), [design system](../docs/product/SMART_MERCHANT_DESIGN_SYSTEM_V7.md) and [Phase 0 audit](REPORTS/SMART_MERCHANT_V7_PHASE_0_AUDIT.md) apply to this single roadmap. Dated candidate entries retain their historical context. SM-ACC-005D integrated in [#41](https://github.com/n923760-rgb/smart-merchant/pull/41), official main `f7fea13626c8cf8c3f37ebf72940abdf989aacd9` at V7 kickoff. V2 accounting safeguards, V6 domain ownership and POS-001–150 remain in force.
+
+| Phase | Delivery order and qualification |
+| --- | --- |
+| 0 — Stabilization and governance | Qualify the corrected receipt candidate [#43](https://github.com/n923760-rgb/smart-merchant/pull/43) under [#42](https://github.com/n923760-rgb/smart-merchant/issues/42) and the independent [#46](https://github.com/n923760-rgb/smart-merchant/pull/46) web patch. Enforce [#44](https://github.com/n923760-rgb/smart-merchant/issues/44), obtain independent review and integrate the web patch before requalifying the receipt PR on updated main. Complete the remaining source review and sequence bounded reproducibility, hygiene and security work |
+| 1 — Financial core | After #43 integrates, implement [#45](https://github.com/n923760-rgb/smart-merchant/issues/45) as an Arabic read-only collection workspace. Then qualify customer balances, controlled corrections/refunds, suppliers, expenses, AP, reconciled reports and the separate fiscal scope under #35 |
+| 2 — Mobile-first | Implement shared accessible design standards, resumable onboarding, organization switching, owner home, finance and role navigation on authorized APIs |
+| 3 — Catalog and inventory | Implement flexible items, services, units and variants, then durable movements, purchasing, warehouses, costing and reconciliation |
+| 4 — Native POS | Implement device/shift/cart/payment/receipt/return/offline recovery and run POS-148 on qualified physical devices |
+| 5 — Hybrid commerce | Qualify a read-only online connector, canonical orders, mappings, source health and reconciliation before adding more providers |
+| 6 — Intelligence and automation | Qualify deterministic analytics first, then brief, advisor, OCR drafts, leakage signals, simulator, workflow and forecasting |
+| 7 — Commercial SaaS | Validate pricing and cost assumptions, implement entitlements, subscriptions, customization, multi-business, usage controls and support |
+| 8 — Release | Independently qualify accounting, fiscal and security requirements, real merchant pilots, hardware, performance, backup/restore, rollback and operations |
+
+Current merge and production qualification remains blocked. The first dependent feature is #45 after qualified receipt integration. Working source and CI stay attributable to each pull request and report.
+
 ## Product scope expansion — 2026-10-29 (V6, documentation; not release qualification)
 
 Owner approved **Hybrid Commerce OS**: a general-accounting core plus optional native POS and external POS, online storefront connectors, multi-channel orders/inventory, a role-adaptive owner command center and modular merchant tools. This does **not** make online integrations, physical sales, financial documents, AI or fiscal providers implemented. See [V6 product master](../docs/product/SMART_MERCHANT_HYBRID_COMMERCE_MASTER_V6.md) and [current-source gap review](REPORTS/HYBRID_COMMERCE_V6_GAP_REVIEW.md).
