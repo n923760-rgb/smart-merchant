@@ -1,19 +1,19 @@
 # Smart Merchant Assistant — General Accounting & Business Platform
 
-## Current approved direction — Hybrid Commerce OS (2026-10-29)
+## Current approved direction — Mobile-first Hybrid Commerce OS
 
 The owner approved a **hybrid merchant operating system** for online, physical, services and hybrid merchants, extending (not replacing) the existing general-accounting-first architecture. Native POS and supported external POS connectors are both future optional modules; no mandatory terminal/shift/stock for the accountant or service business. New integrations, inventory, orders and owner metrics are **not implemented** merely by this product decision.
 
-- [Hybrid Commerce Product Master V6](docs/product/SMART_MERCHANT_HYBRID_COMMERCE_MASTER_V6.md) — approved product scope and acceptance principles.
-- [Repository-wide Hybrid V6 audit](ENGINEERING/REPORTS/HYBRID_COMMERCE_REPOSITORY_AUDIT_2026-10-29.md) — evidence-based module/CI gaps.
-- [V6 gap review](ENGINEERING/REPORTS/HYBRID_COMMERCE_V6_GAP_REVIEW.md) — implementation dependencies.
+- [V7 product specification](docs/product/SMART_MERCHANT_MASTER_V7.md) and [design system](docs/product/SMART_MERCHANT_DESIGN_SYSTEM_V7.md).
+- [V7 Phase 0 audit](ENGINEERING/REPORTS/SMART_MERCHANT_V7_PHASE_0_AUDIT.md) — source, integration gates and qualification limits.
+- [Hybrid Commerce Product Master V6](docs/product/SMART_MERCHANT_HYBRID_COMMERCE_MASTER_V6.md) — historical product scope and integration principles.
 - [Sole engineering roadmap](ENGINEERING/MASTER_ROADMAP.md) — only authoritative implementation order.
 
 Existing [V2 general-accounting requirements](docs/product/SMART_MERCHANT_MASTER_PROMPT_V2.md), ADRs and POS-001–150 remain binding where they define stricter domain invariants. Never equate green CI with physical, fiscal, payment-provider or production readiness.
 
 Sector-neutral multi-tenant accounting and business platform. The shared core is accounting, invoicing, customers and suppliers; POS, inventory and recipes are optional modules. The [Unified Master Prompt v2](docs/product/SMART_MERCHANT_MASTER_PROMPT_V2.md) merges earlier scope with the owner's 2026-10-03 direction: no mandatory restaurant, food-truck or other business category.
 
-Implemented foundation: identity, organizations, branches, RBAC, terminals, audit, web shell and POS/owner Flutter shells. The first accounting slice adds chart accounts and balanced immutable journal posting/reversal with durable request replay, tenant/branch RBAC and database enforcement. It requires no POS terminal or shift; initial monetary qualification is SAR. The online web composer adds exact preview, explicit posting confirmation and same-command recovery after unknown results. Invoicing, AR/AP, fiscal integration, accounting periods/reports, catalog, POS sales, inventory, analytics and AI remain unimplemented. No full accounting or production-readiness claim is made.
+Implemented foundation includes identity, organizations, branches, RBAC, terminals, audit, and web and Flutter application shells. The ledger supports exact SAR journals, durable request recovery, account hierarchy, accounting periods and opening balances. The service flow supports drafts, customer identity, internal tax assessment and approved internal charges with receivable and journal effects. The web workspace supports journal confirmation and the preparation of service drafts. Full AR/AP, fiscal issuance, reconciled reports, catalog, POS sales, inventory, analytics and AI are still future capabilities. See the audit and roadmap for the currently open receipt candidate.
 
 ## Start locally
 
@@ -30,7 +30,7 @@ Create the first owner and organization using a strong `X-Bootstrap-Key` equal t
 
 ```sh
 cd apps/web
-npm install
+npm ci
 npm run dev
 ```
 
@@ -54,6 +54,6 @@ With an authenticated organization context, OWNER/ACCOUNTANT may create organiza
 
 The `/accounting` web workspace provides Arabic/English chart accounts, journal pagination/details and original-reversal linkage without POS setup. Authorized posters with account-read permission can compose, preview and explicitly confirm journals. Pending confirmed payloads are retained only until a matching server result is verified, in browser storage scoped to the authenticated user, organization and branch. Unknown results offer a read-authorized request lookup or explicitly confirmed identical resend; no automatic uncertain write replay. HTTPS/loopback, Web Locks and working browser storage are required. Browser storage deletion/device loss can lose the local recovery record; this is online accounting, not qualified offline operation. See [ADR 0012](docs/adr/0012-confirmed-journal-command.md). Accounting-only users land there without extra organization/device grants. Each resource/scope is independently authorized; branch-only users cannot issue unscoped lists. Amounts retain exact backend decimal strings, not browser floats. Its separate [real ledger/BFF browser CI](.github/workflows/accounting-web.yml) uses disposable services. See the [workspace report](ENGINEERING/REPORTS/ACCOUNTING_WEB_WORKSPACE.md) for qualification limits and the historical audit failure.
 
-Next general-accounting slice after composer qualification: account hierarchy/periods and opening balances, then customers/suppliers, documents/settlements and ledger-reconciled reports. Online creation is implemented by SM-ACC-003; reversal controls remain separate.
+The remaining collection, correction and reporting work is ordered in the [engineering roadmap](ENGINEERING/MASTER_ROADMAP.md).
 
 Post-merge Accounting Web exposed a late observation boundary in the test fixture. Test-only PR #17 starts capture before automatic accounting landing and requires each authorized resource/branch pair with all real denials retained. It merged at 5831c8f3a035dfbff9374e086376447e6013c524 after all Foundation/Governance/Accounting Web gates passed (37129241430/37129241513/37129241502). This refreshed documentation source carries that correction and needs its own current checks; the initial failing main/docs runs remain in the receipt.
