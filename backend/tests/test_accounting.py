@@ -9,7 +9,7 @@ from sqlalchemy import event, func, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from app.core.database import SessionLocal
+from app.core.database import SessionLocal, db_session
 from app.core.models import AuditLog, Branch, Membership, Terminal, User
 from app.domains.accounting.models import Account, JournalEntry, JournalLine
 
@@ -121,6 +121,28 @@ def test_services_accounting_has_no_pos_dependency_and_posts_once(client, mercha
             )
             == 1
         )
+
+
+def test_posted_at_is_stable_across_database_session_timezones(client, merchant, monkeypatch):
+    headers = merchant["headers"]
+    payload = journal_payload(new_accounts(client, headers))
+    posted = post(client, headers, payload)
+    assert posted["posted_at"].endswith("+00:00")
+
+    def riyadh_session():
+        with SessionLocal() as db:
+            db.execute(text("SET LOCAL TIME ZONE 'Asia/Riyadh'"))
+            yield db
+
+    monkeypatch.setitem(client.app.dependency_overrides, db_session, riyadh_session)
+    for path in (
+        f"/journals/{posted['id']}",
+        f"/journal-requests/{payload['request_id']}",
+    ):
+        response = client.get(BASE + path, headers=headers)
+        assert response.status_code == 200
+        assert response.json() == posted
+    assert post(client, headers, payload) == posted
 
 
 def test_invalid_journal_leaves_no_financial_or_audit_state(client, merchant):

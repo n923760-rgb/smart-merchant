@@ -46,6 +46,7 @@ def journal_dict(db: Session, entry: JournalEntry) -> dict:
         )
         .order_by(JournalLine.line_number)
     ).all()
+    posted_at = entry.posted_at
     return {
         "id": str(entry.id),
         "organization_id": str(entry.organization_id),
@@ -57,7 +58,7 @@ def journal_dict(db: Session, entry: JournalEntry) -> dict:
         "status": entry.status,
         "reversal_of_id": str(entry.reversal_of_id) if entry.reversal_of_id else None,
         "posted_by": str(entry.posted_by),
-        "posted_at": entry.posted_at.isoformat() if entry.posted_at else None,
+        "posted_at": posted_at.astimezone(timezone.utc).isoformat() if posted_at else None,
         "total_debit": format(sum((line.debit for line in lines), Decimal("0")), ".2f"),
         "total_credit": format(sum((line.credit for line in lines), Decimal("0")), ".2f"),
         "lines": [
