@@ -29,8 +29,8 @@ jobs:
       BOOTSTRAP_KEY: test-bootstrap-key-for-disposable-test-db-000000
       APP_ENV: local
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: '3.12' }
       - run: pip install -e '.[dev]'
       - run: ruff check app tests
@@ -50,8 +50,8 @@ jobs:
     defaults:
       run: { working-directory: apps/web }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: '22' }
       - run: npm ci
       - run: npm run lint && npm run typecheck && npm test && npm run build
@@ -93,10 +93,10 @@ jobs:
       SM_TEST_BASE_URL: http://127.0.0.1:3000
       SM_DISPOSABLE_E2E: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: '3.12' }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '22' }
       - name: Generate ephemeral runtime credentials (never retained)
         run: |
@@ -136,7 +136,7 @@ jobs:
     defaults:
       run: { working-directory: 'apps/${{ matrix.app }}' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
       - run: flutter pub get
@@ -147,7 +147,7 @@ jobs:
       - run: flutter test
       - run: flutter build apk --debug
       - name: Retain debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smart-merchant-${{ matrix.app }}-debug-apk
           path: apps/${{ matrix.app }}/build/app/outputs/flutter-apk/app-debug.apk
@@ -161,7 +161,7 @@ jobs:
     defaults:
       run: { working-directory: 'apps/${{ matrix.app }}' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
       - run: flutter pub get
@@ -170,7 +170,7 @@ jobs:
   compose-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start the complete development stack
         run: |
           cp .env.example .env
@@ -188,9 +188,9 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

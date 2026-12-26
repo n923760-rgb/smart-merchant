@@ -33,10 +33,10 @@ jobs:
       SM_TEST_BASE_URL: http://127.0.0.1:3000
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: '3.12' }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '22' }
       - name: Install and migrate the disposable backend
         working-directory: backend
@@ -61,7 +61,7 @@ jobs:
           node "$sm_accounting_tools/accounting-workspace.mjs"
       - name: Retain non-sensitive layout evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: accounting-workspace-layout
           path: |
