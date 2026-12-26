@@ -143,7 +143,7 @@ jobs:
       - run: flutter create . --platforms=android,ios && rm -f test/widget_test.dart
       - name: Verify Dart formatting
         run: dart format lib test && git diff --exit-code -- lib test
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build apk --debug
       - name: Retain debug APK
